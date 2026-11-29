@@ -306,6 +306,10 @@ addon.Spells = {
     [49206]  = { type = DEBUFF_OFFENSIVE }, -- Summon Gargoyle
     [108200] = { type = DEBUFF_OFFENSIVE }, -- Remorseless Winter (Indicator to see the stacks)
     [130735] = { type = DEBUFF_OFFENSIVE }, -- Soul Reaper (Frost)
+    [47960] = { type = DEBUFF_OFFENSIVE }, -- Shadowflame (Demo Warlock)
+    [603] = { type = DEBUFF_OFFENSIVE }, -- Doom
+    [1490] = { type = DEBUFF_OFFENSIVE }, -- Curse of the Elements
+    [109466] = { type = DEBUFF_OFFENSIVE }, -- Curse of Enfeeblement
         [130736] = { parent = 130735 }, -- Soul Reaper (Unholy)
         [114866] = { parent = 130735 }, -- Soul Reaper (Blood)
     [73975]  = { type = DEBUFF_OFFENSIVE }, -- Necrotic Strike
