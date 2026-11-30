@@ -53,6 +53,7 @@ local snares50 = {
 	135299, -- Ice Trap -- 50%
 	17962, -- Conflagrate -- 50%
 	116330, -- Dizzying Haze -- 50%
+	18223, -- Curse of Exhaustion -- 30% so 1.0
 }
 
 -- size 1.2
@@ -286,6 +287,9 @@ local war_personal_nostack_debuffs = {
 	137619, -- Mark for Death 1.5
 
 	30108, -- Unstable Affliction Dot
+	980, -- Agony Dot
+	27243, -- Seed of Corruption
+	48181, -- Haunt 1.6
 	146739, -- Corruption 1.4
 	603, -- Doom 1.5
 	47960, -- Shadowflame 1.6
@@ -315,6 +319,7 @@ local war_personal_stackable_debuffs = {
 	116198, -- Aura of Enfeeblement 1.4 -- *not stackable*
 	1490, -- Curse of the Elements 1.4 -- *not stackable*
 	116202, -- Aura of the Elements 1.4 -- *not stackable* 
+	
 
 	73975, -- necrotic strike
 	112947, -- Nerve Strike 1.4
