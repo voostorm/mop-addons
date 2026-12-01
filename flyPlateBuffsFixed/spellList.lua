@@ -290,6 +290,9 @@ local war_personal_nostack_debuffs = {
 	980, -- Agony Dot
 	27243, -- Seed of Corruption
 	48181, -- Haunt 1.6
+	103103, -- Malefic Grasp
+	1120, -- Drain Soul
+	689, -- Drain Life
 	146739, -- Corruption 1.4
 	603, -- Doom 1.5
 	47960, -- Shadowflame 1.6
