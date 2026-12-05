@@ -155,6 +155,7 @@ addon.Spells = {
     [64044]  = { type = CROWD_CONTROL }, -- Psychic Horror
     [137143] = { type = CROWD_CONTROL }, -- Blood Horror
     [6789]   = { type = CROWD_CONTROL }, -- Death Coil
+    [87204]  = { type = CROWD_CONTROL }, -- Sin and Punishment (Shadow Priest)
 
     -- *** Spells that DRs with itself only ***
     [33786]  = { type = CROWD_CONTROL }, -- Cyclone

@@ -117,6 +117,7 @@ function GladiusEx.Data.DefaultClassicon()
         [GladiusEx:SafeGetSpellName(118895)] = 10, -- Dragon Roar
         [GladiusEx:SafeGetSpellName(77505)] = 10, -- Earthquake
         [GladiusEx:SafeGetSpellName(113953)] = 10, -- Paralysis
+        [GladiusEx:SafeGetSpellName(87204)] = 10, -- Sin and Punishment (Shadow Priest)
         
         -- Rogue Vanish Buff
         [GladiusEx:SafeGetSpellName(115193)] = 9.5, -- Vanish (Rogue)

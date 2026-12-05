@@ -256,6 +256,7 @@ local cc = {
 	64044, -- Psychic Horror
 	137143, -- Blood Horror
 	6789, -- Death Coil
+	87204, -- Sin and Punishment (Shadow Priest)
 
 	-- Mind Control
 	605, -- Dominate Mind
