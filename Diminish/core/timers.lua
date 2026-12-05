@@ -362,7 +362,8 @@ do
             if not timer.testMode --[[and not isRefresh]] then
                 local current_duration, expirationTime = GetAuraDuration(origUnitID or unitID, timer.spellID)
                 if current_duration and expirationTime and expirationTime > 0 then
-                    if NS.IS_NOT_RETAIL and timer.category ~= "taunt" and timer.category ~= "knockback" then
+                    -- A display refresh observes an elapsed aura, not a new DR application.
+                    if not isRefresh and NS.IS_NOT_RETAIL and timer.category ~= "taunt" and timer.category ~= "knockback" then
                         if not GetAuraDuration(origUnitID or unitID, 137562) then -- Skip checks when target has Nimble Brew
                             local maxDuration = GetBaseMaxDuration(timer.spellID, timer.applied, current_duration) -- TODO: orc racial?
 
@@ -373,11 +374,13 @@ do
                         end
                     end
 
-                    timer.resetWindowStart = nil
+                    if not isRefresh then
+                        timer.resetWindowStart = nil
+                    end
 
                     -- Add aura duration to DR timer(18s) when using display mode on aura start
                     timer.expiration = expirationTime + DR_TIME
-                else
+                elseif not isRefresh then
                     -- Sometimes the unit aura data isn't available immediately on SPELL_AURA_APPLIED.
                     -- Schedule a short delayed re-check to pick up the correct expiration and update the cooldown.
                     if not timer._delayedCheck then
