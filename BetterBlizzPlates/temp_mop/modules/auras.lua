@@ -1363,6 +1363,7 @@ local ccFull = {
     [5246]   = true,
     [20511]  = true,
     [64044]  = true,
+    [87204]  = true, -- Sin and Punishment
     [137143] = true,
     [6789]   = true,
     [605]    = true,
@@ -1577,7 +1578,6 @@ function BBP.UpdateImportantBuffsAndCCTables()
         ccFull[30413]   = true    -- Shadowfury
         ccFull[30414]   = true    -- Shadowfury
         ccFull[99]      = true    -- Disorienting Roar
-        ccFull[87204]   = true    -- Sin and Punishment
         ccFull[20614]   = true    -- Intercept Stun (Rank 2)
         ccFull[20615]   = true    -- Intercept Stun (Rank 3)
         ccFull[25273]   = true    -- Intercept Stun (Rank 4)
