@@ -1021,6 +1021,7 @@ elseif Lib.gameExpansion == "mop" then
         [25046]  = "silence", -- Arcane Torrent (Racial, Energy)
         [69179]  = "silence", -- Arcane Torrent (Racial, Rage)
         [80483]  = "silence", -- Arcane Torrent (Racial, Focus)
+        [129597] = "silence", -- Arcane Torrent (Racial, Chi)
 
         -- *** Horror Effects ***
         [64044]  = "horror", -- Psychic Horror
