@@ -276,7 +276,16 @@ do
     end
 
     local maxDurationCache = {}
-    local function GetBaseMaxDuration(spellID, applied, currentDuration)
+    -- MoP PvP durations can differ from aura.duration (Frostjaw: 8s PvE, 4s PvP).
+    local mopPlayerBaseDurations = {
+        [102051] = 4, -- Frostjaw
+        [55021] = 4, -- Improved Counterspell
+    }
+    local function GetBaseMaxDuration(spellID, applied, currentDuration, unitGUID)
+        if DRList.gameExpansion == "mop" and unitGUID and unitGUID:sub(1, 7) == "Player-" then
+            local pvpDuration = mopPlayerBaseDurations[spellID]
+            if pvpDuration then return pvpDuration end
+        end
         local cached = maxDurationCache[spellID]
 
         -- update cache when we have a valid duration
@@ -365,7 +374,7 @@ do
                     -- A display refresh observes an elapsed aura, not a new DR application.
                     if not isRefresh and NS.IS_NOT_RETAIL and timer.category ~= "taunt" and timer.category ~= "knockback" then
                         if not GetAuraDuration(origUnitID or unitID, 137562) then -- Skip checks when target has Nimble Brew
-                            local maxDuration = GetBaseMaxDuration(timer.spellID, timer.applied, current_duration) -- TODO: orc racial?
+                            local maxDuration = GetBaseMaxDuration(timer.spellID, timer.applied, current_duration, timer.unitGUID) -- TODO: orc racial?
 
                             if maxDuration then
                                 local remainingDuration = expirationTime - GetTime()
@@ -396,7 +405,7 @@ do
                                 -- determine applied stage similar to above
                                 if NS.IS_NOT_RETAIL and timer.category ~= "taunt" and timer.category ~= "knockback" then
                                     if not GetAuraDuration(origUnitID or unitID, 137562) then
-                                        local maxDuration = GetBaseMaxDuration(timer.spellID, timer.applied, cur_dur)
+                                        local maxDuration = GetBaseMaxDuration(timer.spellID, timer.applied, cur_dur, timer.unitGUID)
                                         if maxDuration then
                                             local remainingDuration = exp - GetTime()
                                             UpdateAppliedStage(timer, timer.category, remainingDuration, maxDuration)
