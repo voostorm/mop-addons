@@ -302,6 +302,9 @@ local war_personal_nostack_debuffs = {
 	117952, -- Crackling Jade Lightning 1.3
 	130320, -- Rising Sun Kick 1.4
 	128531, -- Blackout Kick 1.3
+
+	118253, -- Serpent Sting 1.3
+	52201, -- Explosive Shot 1.3
 }
 
 -- default size is 1.3
