@@ -1,5 +1,12 @@
 local activeCooldowns = {}
 
+-- Individual offsets override the global defaults only when explicitly set.
+function BBP.GetTotemIndicatorOffsets(npcData)
+    local db = BetterBlizzPlatesDB
+    return (npcData and tonumber(npcData.xOffset)) or tonumber(db.totemIndicatorXPos) or 0,
+           (npcData and tonumber(npcData.yOffset)) or tonumber(db.totemIndicatorYPos) or 0
+end
+
 function BBP.StartTotemPulse(frame, pulseCycle, totalDuration, guid)
     if not frame.totemIndicator then return end
 
@@ -53,9 +60,11 @@ function BBP.StartTotemPulse(frame, pulseCycle, totalDuration, guid)
         local now = GetTime()
         local elapsed = now - startTime
         local remaining = dur - elapsed
+        local baseScale = frame.BetterBlizzPlates and frame.BetterBlizzPlates.config
+            and frame.BetterBlizzPlates.config.totemIndicatorScale or 1
 
         if remaining <= 0 then
-            self:SetScale(1)
+            self:SetScale(baseScale)
             txt:SetText("0.0")
             cd:Hide()
             self:SetScript("OnUpdate", nil)
@@ -64,7 +73,7 @@ function BBP.StartTotemPulse(frame, pulseCycle, totalDuration, guid)
 
         local cycleElapsed = elapsed % pulseCycle
         local cycleProgress = cycleElapsed * invCycle
-        self:SetScale(1 + 0.22 * math.cos(cycleProgress * 2 * math.pi))
+        self:SetScale(baseScale * (1 + 0.22 * math.cos(cycleProgress * 2 * math.pi)))
 
         if cycleElapsed < dt + 0.01 then
             cd:SetCooldown(now, pulseCycle)
@@ -351,8 +360,10 @@ function BBP.ApplyTotemIconsAndColorNameplate(frame)
         end
     end
 
-    local yPosAdjustment = config.totemIndicatorHideNameAndShiftIconDown and config.totemIndicatorYPos + 4 or config.totemIndicatorYPos
     local npcData = BetterBlizzPlatesDB.totemIndicatorNpcList[npcID]
+    local offsetData = not config.totemIndicatorTestMode and npcData or nil
+    config.totemIndicatorXPos, config.totemIndicatorYPos = BBP.GetTotemIndicatorOffsets(offsetData)
+    local yPosAdjustment = config.totemIndicatorHideNameAndShiftIconDown and config.totemIndicatorYPos + 4 or config.totemIndicatorYPos
     local size = npcData and npcData.size or 30
 
     -- Early return if not in test mode and npcData is nil
@@ -564,6 +575,7 @@ function BBP.ApplyTotemIconsAndColorNameplate(frame)
 end
 
 function BBP.UpdateTotemPos(frame)
+    if not frame or not frame.totemIndicator or not frame.BetterBlizzPlates or not frame.BetterBlizzPlates.config then return end
     local config = frame.BetterBlizzPlates.config
     local totemIndicatorSwappingAnchor
 
@@ -588,6 +600,13 @@ function BBP.UpdateTotemPos(frame)
 
         --config.totemIndicatorInitialized = true
     --end
+    local info = frame.BetterBlizzPlates.unitInfo
+    local guid = info and info.unitGUID or (frame.unit and UnitGUID(frame.unit))
+    local npcID = guid and BBP.GetNPCIDFromGUID(guid)
+    local npcData = npcID and BetterBlizzPlatesDB.totemIndicatorNpcList[npcID]
+    local offsetData = not config.totemIndicatorTestMode and npcData or nil
+    config.totemIndicatorXPos, config.totemIndicatorYPos = BBP.GetTotemIndicatorOffsets(offsetData)
+    local yPosAdjustment = config.totemIndicatorHideNameAndShiftIconDown and config.totemIndicatorYPos + 4 or config.totemIndicatorYPos
     if config.totemIndicatorHideNameAndShiftIconDown then
         totemIndicatorSwappingAnchor = frame.healthBar
     else

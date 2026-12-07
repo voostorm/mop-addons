@@ -770,8 +770,8 @@ local function CreateSlider(parent, label, minValue, maxValue, stepValue, elemen
             local textValue = value % 1 == 0 and tostring(math.floor(value)) or string.format("%.2f", value)
             self.Text:SetText(label .. ": " .. textValue)
             value = tonumber(textValue)
-            -- Totem offsets already include the axis suffix in element.
-            if element == "totemIndicatorXPos" or element == "totemIndicatorYPos" then
+            -- Global totem defaults must be applied through the NPC-aware renderer.
+            if element == "totemIndicatorXPos" or element == "totemIndicatorYPos" or element == "totemIndicatorScale" then
                 if BetterBlizzPlatesDB[element] ~= value then
                     BetterBlizzPlatesDB[element] = value
                     if not InCombatLockdown() then BBP.RefreshAllNameplates() end
@@ -11324,7 +11324,7 @@ end
 function BBP.OpenTotemIndicatorPreview(parent)
     if not BBP.totemPreview then
         local panel = CreateFrame("Frame", nil, parent, "BasicFrameTemplateWithInset")
-        panel:SetSize(460, 350)
+        panel:SetSize(460, 385)
         panel:SetPoint("CENTER", parent, "CENTER", 0, 0)
         panel:SetFrameStrata("DIALOG")
         panel:SetFrameLevel(parent:GetFrameLevel() + 20)
@@ -11342,7 +11342,7 @@ function BBP.OpenTotemIndicatorPreview(parent)
         local entryLabel = label("", -35)
         local status = label("", -53)
         local offsets = label("", -248)
-        label("+X = right, +Y = up. Changes are saved.", -312)
+        label("Changes apply only to the selected NPC ID.", -358)
 
         local plate = CreateFrame("Frame", nil, panel)
         plate:SetSize(120, 20)
@@ -11366,9 +11366,14 @@ function BBP.OpenTotemIndicatorPreview(parent)
 
         local function position()
             local db = BetterBlizzPlatesDB
-            local x, y = db.totemIndicatorXPos or 0, db.totemIndicatorYPos or 0
-            offsets:SetText(string.format("X: %g     Y: %g", x, y))
-            if not data or not plate.totemIndicator then return end
+            local x, y = BBP.GetTotemIndicatorOffsets(data)
+            if not data or not plate.totemIndicator then
+                offsets:SetText("")
+                return
+            end
+            offsets:SetText(string.format("X: %g%s     Y: %g%s     Size: %g", x,
+                data.xOffset == nil and " (global)" or "", y,
+                data.yOffset == nil and " (global)" or "", tonumber(data.size) or 30))
             local anchor = db.totemIndicatorAnchor or "TOP"
             local indicator = plate.totemIndicator
             indicator:ClearAllPoints()
@@ -11391,7 +11396,7 @@ function BBP.OpenTotemIndicatorPreview(parent)
             end
         end
 
-        local function selectEntry()
+        local function selectEntry(keepTimer)
             local db = BetterBlizzPlatesDB
             data = (db.totemIndicatorNpcList or {})[ids[index]]
             if not data then
@@ -11403,8 +11408,7 @@ function BBP.OpenTotemIndicatorPreview(parent)
             local config = plate.BetterBlizzPlates.config
             config.totemIndicatorScale = db.totemIndicatorScale or 1
             config.totemIndicatorAnchor = db.totemIndicatorAnchor or "TOP"
-            config.totemIndicatorXPos = db.totemIndicatorXPos or 0
-            config.totemIndicatorYPos = db.totemIndicatorYPos or 0
+            config.totemIndicatorXPos, config.totemIndicatorYPos = BBP.GetTotemIndicatorOffsets(data)
             config.totemIndicatorHideNameAndShiftIconDown = db.totemIndicatorHideNameAndShiftIconDown
             config.totemIndicatorDefaultCooldownTextSize = db.totemIndicatorDefaultCooldownTextSize or 1
             pulse = tonumber(data.pulse)
@@ -11447,7 +11451,7 @@ function BBP.OpenTotemIndicatorPreview(parent)
             if cdText and cdText.SetScale then cdText:SetScale(config.totemIndicatorDefaultCooldownTextSize) end
             pulseText:SetShown(pulse ~= nil and not data.hideIcon)
             position()
-            restart()
+            if not keepTimer then restart() end
         end
 
         local function button(text, x, y, width, callback)
@@ -11466,28 +11470,39 @@ function BBP.OpenTotemIndicatorPreview(parent)
         button("Next", 120, -75, 90, function() cycle(1) end)
         button("Restart", 0, -75, 85, function() if data then restart() end end)
 
-        local function adjust(key, delta)
-            if InCombatLockdown() then return end
-            local db = BetterBlizzPlatesDB
-            local value = (db[key] or 0) + delta
-            db[key] = value
-            for _, entry in ipairs(sliderList) do
-                if entry.element == key then
-                    local low, high = entry.slider:GetMinMaxValues()
-                    if value < low or value > high then
-                        entry.slider:SetMinMaxValues(math.min(low, value), math.max(high, value))
-                    end
-                    entry.slider:SetValue(value)
-                end
-            end
+        local function applyChanges(resize)
             BBP.needsUpdate = true
+            if resize then
+                selectEntry(true)
+            else
+                position()
+            end
             BBP.RefreshAllNameplates()
-            position()
         end
-        button("X -", -105, -270, 60, function() adjust("totemIndicatorXPos", -1) end)
-        button("X +", -35, -270, 60, function() adjust("totemIndicatorXPos", 1) end)
-        button("Y -", 35, -270, 60, function() adjust("totemIndicatorYPos", -1) end)
-        button("Y +", 105, -270, 60, function() adjust("totemIndicatorYPos", 1) end)
+
+        local function adjust(key, delta)
+            if InCombatLockdown() or not data then return end
+            local x, y = BBP.GetTotemIndicatorOffsets(data)
+            if key == "xOffset" then
+                data.xOffset = x + delta
+            elseif key == "yOffset" then
+                data.yOffset = y + delta
+            elseif key == "size" then
+                data.size = math.max(1, (tonumber(data.size) or 30) + delta)
+            end
+            applyChanges(key == "size")
+        end
+        button("X -", -105, -270, 60, function() adjust("xOffset", -1) end)
+        button("X +", -35, -270, 60, function() adjust("xOffset", 1) end)
+        button("Y -", 35, -270, 60, function() adjust("yOffset", -1) end)
+        button("Y +", 105, -270, 60, function() adjust("yOffset", 1) end)
+        button("Size -", -115, -307, 75, function() adjust("size", -1) end)
+        button("Size +", -30, -307, 75, function() adjust("size", 1) end)
+        button("Use global X/Y", 90, -307, 130, function()
+            if InCombatLockdown() or not data then return end
+            data.xOffset, data.yOffset = nil, nil
+            applyChanges(false)
+        end)
 
         panel:SetScript("OnUpdate", function()
             if not data or not duration or data.hideIcon or not startTime then return end
@@ -11502,7 +11517,8 @@ function BBP.OpenTotemIndicatorPreview(parent)
                     lastCycle = cycleNumber
                     cd:SetCooldown(startTime + cycleNumber * pulse, pulse)
                 end
-                plate.totemIndicator:SetScale(1 + 0.22 * math.cos((elapsed % pulse) / pulse * 2 * math.pi))
+                local baseScale = plate.BetterBlizzPlates.config.totemIndicatorScale or 1
+                plate.totemIndicator:SetScale(baseScale * (1 + 0.22 * math.cos((elapsed % pulse) / pulse * 2 * math.pi)))
                 local remaining = duration - elapsed
                 if remaining >= 60 then
                     pulseText:SetText(string.format("%d:%02d", math.floor(remaining / 60), math.floor(remaining % 60)))
