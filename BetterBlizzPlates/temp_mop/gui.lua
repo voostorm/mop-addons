@@ -770,6 +770,14 @@ local function CreateSlider(parent, label, minValue, maxValue, stepValue, elemen
             local textValue = value % 1 == 0 and tostring(math.floor(value)) or string.format("%.2f", value)
             self.Text:SetText(label .. ": " .. textValue)
             value = tonumber(textValue)
+            -- Totem offsets already include the axis suffix in element.
+            if element == "totemIndicatorXPos" or element == "totemIndicatorYPos" then
+                if BetterBlizzPlatesDB[element] ~= value then
+                    BetterBlizzPlatesDB[element] = value
+                    if not InCombatLockdown() then BBP.RefreshAllNameplates() end
+                end
+                return
+            end
             --if not BBP.checkCombatAndWarn() then
                 -- Update the X or Y position based on the axis
                 if element == "npCastTimerXPos" or element == "npCastTimerYPos" then
@@ -11312,6 +11320,228 @@ local function guiClickingAndStacking()
 
 end
 
+-- Isolated settings preview: no real unit or live cooldown-cache entries.
+function BBP.OpenTotemIndicatorPreview(parent)
+    if not BBP.totemPreview then
+        local panel = CreateFrame("Frame", nil, parent, "BasicFrameTemplateWithInset")
+        panel:SetSize(460, 350)
+        panel:SetPoint("CENTER", parent, "CENTER", 0, 0)
+        panel:SetFrameStrata("DIALOG")
+        panel:SetFrameLevel(parent:GetFrameLevel() + 20)
+        panel:EnableMouse(true)
+        panel:Hide()
+        BBP.totemPreview = panel
+
+        local function label(text, y)
+            local font = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            font:SetPoint("TOP", panel, "TOP", 0, y)
+            font:SetText(text)
+            return font
+        end
+        label("Totem Indicator Preview", -6)
+        local entryLabel = label("", -35)
+        local status = label("", -53)
+        local offsets = label("", -248)
+        label("+X = right, +Y = up. Changes are saved.", -312)
+
+        local plate = CreateFrame("Frame", nil, panel)
+        plate:SetSize(120, 20)
+        plate:SetPoint("CENTER", panel, "CENTER", 0, 15)
+        plate.BetterBlizzPlates = { config = {} }
+        plate.healthBar = CreateFrame("StatusBar", nil, plate)
+        plate.healthBar:SetAllPoints()
+        plate.healthBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        plate.healthBar:SetMinMaxValues(0, 1)
+        plate.healthBar:SetValue(1)
+        plate.name = plate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        plate.name:SetPoint("BOTTOM", plate.healthBar, "TOP", 0, 2)
+        local origin = plate:CreateTexture(nil, "BACKGROUND")
+        origin:SetColorTexture(1, 1, 1, 0.35)
+        origin:SetSize(120, 2)
+        origin:SetPoint("CENTER")
+
+        local ids, index = {}, 1
+        local data, duration, pulse, startTime, lastCycle
+        local cd, pulseText
+
+        local function position()
+            local db = BetterBlizzPlatesDB
+            local x, y = db.totemIndicatorXPos or 0, db.totemIndicatorYPos or 0
+            offsets:SetText(string.format("X: %g     Y: %g", x, y))
+            if not data or not plate.totemIndicator then return end
+            local anchor = db.totemIndicatorAnchor or "TOP"
+            local indicator = plate.totemIndicator
+            indicator:ClearAllPoints()
+            if data.iconOnly then
+                indicator:SetPoint("CENTER", plate, "CENTER", x, y)
+            else
+                local hideName = db.totemIndicatorHideNameAndShiftIconDown
+                local relative = (not hideName and anchor == "TOP") and plate.name or plate.healthBar
+                indicator:SetPoint(BBP.GetOppositeAnchor(anchor), relative, anchor, x, y + (hideName and 4 or 0))
+            end
+        end
+
+        local function restart()
+            startTime, lastCycle = GetTime(), 0
+            if duration and not data.hideIcon then
+                cd:SetCooldown(startTime, pulse or duration)
+                cd:Show()
+            else
+                cd:Hide()
+            end
+        end
+
+        local function selectEntry()
+            local db = BetterBlizzPlatesDB
+            data = (db.totemIndicatorNpcList or {})[ids[index]]
+            if not data then
+                entryLabel:SetText("No entries in the Totem Indicator List")
+                status:SetText("")
+                if plate.totemIndicator then plate.totemIndicator:Hide() end
+                return
+            end
+            local config = plate.BetterBlizzPlates.config
+            config.totemIndicatorScale = db.totemIndicatorScale or 1
+            config.totemIndicatorAnchor = db.totemIndicatorAnchor or "TOP"
+            config.totemIndicatorXPos = db.totemIndicatorXPos or 0
+            config.totemIndicatorYPos = db.totemIndicatorYPos or 0
+            config.totemIndicatorHideNameAndShiftIconDown = db.totemIndicatorHideNameAndShiftIconDown
+            config.totemIndicatorDefaultCooldownTextSize = db.totemIndicatorDefaultCooldownTextSize or 1
+            pulse = tonumber(data.pulse)
+            if pulse and pulse <= 0 then pulse = nil end
+            duration = tonumber(data.duration) or (pulse and 120)
+            if duration and duration <= 0 then duration, pulse = nil, nil end
+            plate.bbpTotemPulseActive = pulse and not data.hideIcon
+            if plate.animationGroup then plate.animationGroup:Stop() end
+            if plate.glowTexture then plate.glowTexture:Hide() end
+            BBP.ApplyTotemAttributes(plate, data.icon or 134400, nil,
+                data.important and data.color or nil, tonumber(data.size) or 30, data.hideIcon)
+            local indicator = plate.totemIndicator
+            indicator:SetFrameStrata("DIALOG")
+            indicator:SetFrameLevel(plate:GetFrameLevel() + 5)
+            indicator:Show()
+            if plate.glowTexture and indicator.Mask then
+                plate.customIcon:RemoveMaskTexture(indicator.Mask)
+                if plate.glowTexture:IsShown() then plate.customIcon:AddMaskTexture(indicator.Mask) end
+            end
+            plate.healthBar:SetStatusBarColor(unpack(db.totemIndicatorColorHealthBar and data.color or {0.75, 0.15, 0.15}))
+            plate.healthBar:SetAlpha((data.iconOnly or data.hideHp or db.totemIndicatorHideHealthBar) and 0 or 1)
+            plate.name:SetText((data.iconOnly or db.totemIndicatorHideNameAndShiftIconDown) and "" or (data.name or "NPC"))
+            plate.name:SetTextColor(unpack(db.totemIndicatorColorName and data.color or {1, 1, 1}))
+            entryLabel:SetText(string.format("%s (%s)  [%d/%d]", data.name or "NPC", tostring(ids[index]), index, #ids))
+            status:SetText(data.hideIcon and "Icon hidden by list settings" or (duration and string.format("Duration: %g sec%s", duration, pulse and string.format(" / Pulse: %g sec", pulse) or "") or "No duration configured"))
+
+            if not cd then
+                cd = CreateFrame("Cooldown", nil, indicator, "CooldownFrameTemplate")
+                cd:SetPoint("TOPLEFT", indicator, "TOPLEFT", 1, -1)
+                cd:SetPoint("BOTTOMRIGHT", indicator, "BOTTOMRIGHT", -1, 1)
+                pulseText = indicator:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                pulseText:SetPoint("TOP", indicator, "BOTTOM", 0, -2)
+                pulseText:SetTextColor(1, 1, 1)
+            end
+            cd:SetReverse(not pulse)
+            cd:SetDrawSwipe(pulse ~= nil or not not db.showTotemIndicatorCooldownSwipe)
+            cd:SetDrawEdge(pulse ~= nil or not not db.showTotemIndicatorCooldownSwipe)
+            cd:SetHideCountdownNumbers(pulse ~= nil)
+            local cdText = cd:GetRegions()
+            if cdText and cdText.SetScale then cdText:SetScale(config.totemIndicatorDefaultCooldownTextSize) end
+            pulseText:SetShown(pulse ~= nil and not data.hideIcon)
+            position()
+            restart()
+        end
+
+        local function button(text, x, y, width, callback)
+            local btn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+            btn:SetSize(width, 24)
+            btn:SetPoint("TOP", panel, "TOP", x, y)
+            btn:SetText(text)
+            btn:SetScript("OnClick", callback)
+        end
+        local function cycle(delta)
+            if #ids == 0 then return end
+            index = (index - 1 + delta) % #ids + 1
+            selectEntry()
+        end
+        button("Previous", -120, -75, 90, function() cycle(-1) end)
+        button("Next", 120, -75, 90, function() cycle(1) end)
+        button("Restart", 0, -75, 85, function() if data then restart() end end)
+
+        local function adjust(key, delta)
+            if InCombatLockdown() then return end
+            local db = BetterBlizzPlatesDB
+            local value = (db[key] or 0) + delta
+            db[key] = value
+            for _, entry in ipairs(sliderList) do
+                if entry.element == key then
+                    local low, high = entry.slider:GetMinMaxValues()
+                    if value < low or value > high then
+                        entry.slider:SetMinMaxValues(math.min(low, value), math.max(high, value))
+                    end
+                    entry.slider:SetValue(value)
+                end
+            end
+            BBP.needsUpdate = true
+            BBP.RefreshAllNameplates()
+            position()
+        end
+        button("X -", -105, -270, 60, function() adjust("totemIndicatorXPos", -1) end)
+        button("X +", -35, -270, 60, function() adjust("totemIndicatorXPos", 1) end)
+        button("Y -", 35, -270, 60, function() adjust("totemIndicatorYPos", -1) end)
+        button("Y +", 105, -270, 60, function() adjust("totemIndicatorYPos", 1) end)
+
+        panel:SetScript("OnUpdate", function()
+            if not data or not duration or data.hideIcon or not startTime then return end
+            local elapsed = GetTime() - startTime
+            if elapsed >= duration then
+                restart()
+                elapsed = 0
+            end
+            if pulse then
+                local cycleNumber = math.floor(elapsed / pulse)
+                if cycleNumber ~= lastCycle then
+                    lastCycle = cycleNumber
+                    cd:SetCooldown(startTime + cycleNumber * pulse, pulse)
+                end
+                plate.totemIndicator:SetScale(1 + 0.22 * math.cos((elapsed % pulse) / pulse * 2 * math.pi))
+                local remaining = duration - elapsed
+                if remaining >= 60 then
+                    pulseText:SetText(string.format("%d:%02d", math.floor(remaining / 60), math.floor(remaining % 60)))
+                else
+                    pulseText:SetText(tostring(math.floor(remaining)))
+                end
+            end
+        end)
+        panel:SetScript("OnShow", function(self)
+            if InCombatLockdown() then self:Hide(); return end
+            self:RegisterEvent("PLAYER_REGEN_DISABLED")
+            ids = {}
+            local list = BetterBlizzPlatesDB.totemIndicatorNpcList or {}
+            for id, entry in pairs(list) do
+                if type(entry) == "table" then ids[#ids + 1] = id end
+            end
+            table.sort(ids, function(a, b)
+                local function rank(e)
+                    return e.hideIcon and 3 or ((e.duration or e.pulse) and 1 or 2)
+                end
+                local first, second = list[a], list[b]
+                if rank(first) ~= rank(second) then return rank(first) < rank(second) end
+                return tostring(first.name or a) .. tostring(a) < tostring(second.name or b) .. tostring(b)
+            end)
+            index = 1
+            selectEntry()
+            position()
+        end)
+        panel:SetScript("OnHide", function(self)
+            self:UnregisterEvent("PLAYER_REGEN_DISABLED")
+            if plate.animationGroup then plate.animationGroup:Stop() end
+            if cd then cd:Hide() end
+            startTime = nil
+        end)
+        panel:SetScript("OnEvent", function(self) self:Hide() end)
+    end
+    if not InCombatLockdown() then BBP.totemPreview:Show() end
+end
+
 local function guiTotemList()
     -----------------------
     -- Hide NPC
@@ -11333,6 +11563,13 @@ local function guiTotemList()
     local listFrame = CreateFrame("Frame", nil, guiTotemList)
     listFrame:SetAllPoints(guiTotemList)
     BBP.totemIndicatorListFrame = listFrame
+
+    local previewButton = CreateFrame("Button", nil, guiTotemList, "UIPanelButtonTemplate")
+    previewButton:SetSize(140, 24)
+    previewButton:SetPoint("BOTTOMRIGHT", guiTotemList, "BOTTOMRIGHT", -10, 20)
+    previewButton:SetScript("OnClick", function() BBP.OpenTotemIndicatorPreview(guiTotemList) end)
+    previewButton:SetText("Test Icons / Timers")
+
 
     local totemListFrame = CreateFrame("Frame", nil, listFrame)
     totemListFrame:SetSize(322, 390)
