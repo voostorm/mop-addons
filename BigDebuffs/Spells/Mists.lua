@@ -342,6 +342,7 @@ addon.Spells = {
     [77606]  = { type = DEBUFF_OFFENSIVE }, -- Dark Sim
     [112947] = { type = DEBUFF_OFFENSIVE }, -- Nerve Strike
     [113952] = { type = DEBUFF_OFFENSIVE }, -- Paralytic Poison
+    [84721] = { type = DEBUFF_OFFENSIVE }, -- Frozen Orb
 
     -- BUFF_OTHER (includes debuffs too?)
     -- DRINKS

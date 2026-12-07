@@ -328,6 +328,8 @@ local war_personal_stackable_debuffs = {
 	73975, -- necrotic strike
 	112947, -- Nerve Strike 1.4
 	113952, -- Paralytic Poison 1.5
+
+	84721, -- Frozen Orb
 }
 
 -- size 1.8
