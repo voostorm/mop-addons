@@ -326,7 +326,8 @@ addon.Spells = {
     -- stealth constraint debuffs to see on raidframes
     [770]   = { type = DEBUFF_OFFENSIVE }, -- Faerie Fire
     [44457] = { type = DEBUFF_OFFENSIVE }, -- living bomb
-    [31615] = { type = DEBUFF_OFFENSIVE }, -- Hunter's Mark
+    [1130] = { type = DEBUFF_OFFENSIVE }, -- Hunter's Mark
+
     -- healing reduction debuffs to see on raidframes
     [8680]  = { type = DEBUFF_OFFENSIVE }, -- Wound Poison Healing Debuff (Rogue Poison)
     [115804] = { type = DEBUFF_OFFENSIVE }, -- Mortal Wound (Warrior MS)

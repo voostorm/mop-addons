@@ -634,7 +634,7 @@ local constraint_debuffs = {
 	25771, -- Forbearance 1.8
 	89140, -- Demonic Rebirth 1.5
 	770, -- Faerie Fire, No Check Spell ID, just the debuff name
-	31615, -- Hunter's Mark, No Check Spell ID, just the debuff name
+	1130, -- Hunter's Mark
 	1543, -- Flare -- don't check id, not sure exact debuff id
 	34709, -- Shadow Sight -- Stealth Detection. -- Invisibility Detection. -- Increases damage taken by 5%.
 }

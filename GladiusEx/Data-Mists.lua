@@ -348,7 +348,7 @@ function GladiusEx.Data.DefaultClassicon()
         -- Constraint Debuffs
         [GladiusEx:SafeGetSpellName(87023)] = 2, -- Cauterize
         [GladiusEx:SafeGetSpellName(770)] = 2, -- Faerie Fire, No Check Spell ID, just the debuff name
-        [GladiusEx:SafeGetSpellName(31615)] = 2, -- Hunter's Mark, No Check Spell ID, just the debuff name
+        [GladiusEx:SafeGetSpellName(1130)] = 2, -- Hunter's Mark, No Check Spell ID, just the debuff name
         [GladiusEx:SafeGetSpellName(1543)] = 2, -- Flare -- don't check id, not sure exact debuff id
         [GladiusEx:SafeGetSpellName(34709)] = 2, -- Shadow Sight -- Stealth Detection. -- Invisibility Detection. -- Increases damage taken by 5%.
 
