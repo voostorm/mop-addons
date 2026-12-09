@@ -343,7 +343,8 @@ function ClassIcon:ScanAuras(unit)
 		end
 		-- Blanket silence must outrank its concurrent school lockout, even on
 		-- melee or unknown specs. The tracked lockout can reappear afterward.
-		if GladiusEx.IS_MOPC and activeSilencePriority and prio >= activeSilencePriority then
+		if GladiusEx.IS_MOPC and activeSilencePriority and type(prio) == "number"
+			and prio >= activeSilencePriority then
 			prio = activeSilencePriority - 0.1
 		end
 		if prio and prio > best_priority or (prio == best_priority and best_expires and ((showShortest and expires and expires <= best_expires) or (not showShortest and (not expires or expires >= best_expires)))) then
