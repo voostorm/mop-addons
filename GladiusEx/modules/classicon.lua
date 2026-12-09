@@ -218,6 +218,14 @@ local extraRoots = {
 	[45334] = true, -- Immobilized
 }
 
+-- Use the actual aura spell ID, not the interrupt cast, to detect blanket silence.
+-- DRList covers MoP silence effects; these extra IDs have no silence DR entry.
+local function IsSilenceAura(spellid)
+	if spellid == 102051 or extraSilences[spellid] then return true end
+	return spellid and DRData and DRData.GetCategoryBySpellID
+		and DRData:GetCategoryBySpellID(spellid) == "silence"
+end
+
 local function GetControlPreference(self, unit)
 	local info
 	if GladiusEx:IsTesting(unit) then
@@ -293,6 +301,7 @@ end
 
 function ClassIcon:ScanAuras(unit)
 	local best_priority = 0
+	local activeSilencePriority
 	local best_name, best_icon, best_duration, best_expires, best_isInterrupt
 
 	local showShortest = self.db[unit].classIconShowLowestRemainingAura
@@ -309,6 +318,9 @@ function ClassIcon:ScanAuras(unit)
 			if not name then break end
 
 			local prio = self:GetAuraPriority(unit, name, spellid)
+			if GladiusEx.IS_MOPC and type(prio) == "number" and prio > 0 and IsSilenceAura(spellid) then
+				activeSilencePriority = math.max(activeSilencePriority or 0, prio)
+			end
 			if prio and prio > best_priority or (prio == best_priority and best_expires and ((showShortest and expires and expires <= best_expires) or (not showShortest and (not expires or expires >= best_expires)))) then
 				best_name, best_icon, best_duration, best_expires, best_priority = name, icon, duration, expires, prio
 				best_isInterrupt = false
@@ -328,6 +340,11 @@ function ClassIcon:ScanAuras(unit)
 		if GladiusEx.IS_MOPC and self.db[unit].classIconAdaptiveControlPriority
 			and prio == 9.1 and GetControlPreference(self, unit) then
 			prio = 8.5
+		end
+		-- Blanket silence must outrank its concurrent school lockout, even on
+		-- melee or unknown specs. The tracked lockout can reappear afterward.
+		if GladiusEx.IS_MOPC and activeSilencePriority and prio >= activeSilencePriority then
+			prio = activeSilencePriority - 0.1
 		end
 		if prio and prio > best_priority or (prio == best_priority and best_expires and ((showShortest and expires and expires <= best_expires) or (not showShortest and (not expires or expires >= best_expires)))) then
 			best_name, best_icon, best_duration, best_expires, best_priority = name, icon, duration, expires, prio
