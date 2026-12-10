@@ -374,13 +374,13 @@ local major_defensive_buffs = {
 	29274, -- Nature's Swiftness, can either be defensive or offensive but want size to be big so added here
 	33206, -- Pain Suppression 
 	81782, -- Power Word: Barrier
-	12043, -- Presence of Mind, No Check Spell ID, just the buff name, can either be defensive or offensive but want size to be big so added here
+	12043, -- Presence of Mind
 	53480, -- Roar of Sacrifice (Hunter Pet Skill)
 	30823, -- Shamanistic Rage 
 	871, -- Shield Wall 
 	98007, -- Spirit Link Totem
 	61336, -- Survival Instincts 
-	115610, -- Temporal Shield 
+	115610, -- Temporal Shield
 	122470, -- Touch of Karma
 	104773, -- Unending Resolve 
 	122291, -- Unending Resolve (Druid) (Symbiosis)
@@ -401,7 +401,7 @@ local minor_defensive_buffs = {
 	55694, -- Enraged Regeneration
 	122278, -- Dampen Harm
 	81256, -- Dancing Rune Weapon -- 20% Parry
-	1966, -- Feint -- don't check spell id, too many
+	1966, -- Feint
 	47753, -- Divine Aegis
 	20594, -- Stoneform
 	102351, -- Cenarion Ward, rdruid healing hot
@@ -546,8 +546,8 @@ local spell_immunities = {
 local mobility_buffs = {
 	124488, -- Zen Focus
 	96267, -- Inner Focus
-	79206, -- spiritwalker's grace
-	110806, -- spiritwalker's grace SYMB
+	79206, -- spiritwalker's Grace
+	110806, -- spiritwalker's Grace (Druid) (symbiosis)
 	114239, -- Phantasm "Check spell ID" disabled.
 	1044, -- Hand of Freedom
 	54216, -- Master's Call (Magic, Dispellable)
