@@ -327,6 +327,7 @@ addon.Spells = {
     [770]   = { type = DEBUFF_OFFENSIVE }, -- Faerie Fire
     [44457] = { type = DEBUFF_OFFENSIVE }, -- living bomb
     [1130] = { type = DEBUFF_OFFENSIVE }, -- Hunter's Mark
+    [2944] = { type = DEBUFF_OFFENSIVE }, -- Devouring Plague
 
     -- healing reduction debuffs to see on raidframes
     [8680]  = { type = DEBUFF_OFFENSIVE }, -- Wound Poison Healing Debuff (Rogue Poison)
