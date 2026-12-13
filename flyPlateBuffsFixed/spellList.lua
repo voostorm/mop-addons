@@ -440,6 +440,7 @@ local minor_defensive_buffs = {
 	116033, -- Sparring
 	90361, -- Spirit Mend
 	136, -- Mend Pet
+	17, -- Power Word: Shield
 }
 
 -- size 1.8
