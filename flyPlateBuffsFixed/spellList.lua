@@ -438,6 +438,8 @@ local minor_defensive_buffs = {
 	73651, -- Recuperate
 	108446, -- Soul Link
 	116033, -- Sparring
+	90361, -- Spirit Mend
+	136, -- Mend Pet
 }
 
 -- size 1.8
