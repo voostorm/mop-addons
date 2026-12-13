@@ -1,10 +1,11 @@
 -- WARLOCK arena cooldowns.
 -- Generated from OmniCD's MoP spellDefaults; items and racials are intentionally excluded.
 
--- Unbound Will (pvptrinket)
+-- Unbound Will (self-dispel / CC break)
 LCT_SpellData[108482] = {
 	class = "WARLOCK",
 	talent = true,
+	dispel = true,
 	defensive = true,
 	mobility = true,
 	cooldown = 60,
