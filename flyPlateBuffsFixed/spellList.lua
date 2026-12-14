@@ -441,6 +441,7 @@ local minor_defensive_buffs = {
 	90361, -- Spirit Mend
 	136, -- Mend Pet
 	17, -- Power Word: Shield
+	114250, -- Selfless Healer (Ret)
 }
 
 -- size 1.8
