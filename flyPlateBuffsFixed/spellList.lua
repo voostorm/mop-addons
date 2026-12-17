@@ -442,6 +442,8 @@ local minor_defensive_buffs = {
 	136, -- Mend Pet
 	17, -- Power Word: Shield
 	114250, -- Selfless Healer (Ret)
+	119839, -- Fury Ward (Magic, Demo Lock, Apotheosis Form, Abosorb all types of Damage)
+	131623, -- Twilight Ward (Magic, Demo Lock, Apotheosis Form, Abosorb Spell Damage)
 }
 
 -- size 1.8
