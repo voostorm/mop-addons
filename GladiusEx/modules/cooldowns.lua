@@ -625,6 +625,11 @@ local SPELL_DISPLAY_PRIORITY_STEP = 2 ^ 31
 function Cooldowns:SpellSortingChanged()
     -- remove cached sorting info from spells
     unit_sortscore = {}
+    for _, groups in pairs(unit_state) do
+        for _, gs in pairs(groups) do
+            gs.icon_order = nil
+        end
+    end
 end
 
 local function GetSpellSortScore(unit, group, spellid)
@@ -858,10 +863,79 @@ local function GetPvPTrinketIcon(unit, db)
     return GladiusEx.IS_RETAIL and data.icon_gladiator or (faction == "Horde" and data.icon_horde or data.icon_alliance)
 end
 
+local function GetIconOrderKey(spell)
+    if type(spell) == "table" then
+        return spell[1] .. ":" .. spell[2]
+    end
+    return spell
+end
+
+local function PreserveArenaIconOrder(unit, gs, db, spells)
+    -- Keep the normal category/priority sort in previews and outside MoP arenas.
+    if not GladiusEx.IS_MOPC or GladiusEx:IsTesting(unit) or select(2, IsInInstance()) ~= "arena" then
+        gs.icon_order = nil
+        return
+    end
+
+    local previous = gs.icon_order
+    local grouped = db.cooldownsDetached and db.cooldownsGroupByUnit
+    if previous and previous.groupId == db.cooldownsGroupId and
+        previous.detached == db.cooldownsDetached and previous.grouped == grouped then
+        local ranks = {}
+        local unitRanks = {}
+        for i, spell in ipairs(previous.spells) do
+            ranks[GetIconOrderKey(spell)] = i
+        end
+        -- New spells go after all previously displayed spells. If several
+        -- become eligible together, keep their normal priority order.
+        for i, spell in ipairs(spells) do
+            local key = GetIconOrderKey(spell)
+            ranks[key] = ranks[key] or (#previous.spells + i)
+            if grouped then
+                unitRanks[spell[1]] = unitRanks[spell[1]] or i
+            end
+        end
+        tsort(spells, function(a, b)
+            -- Preserve the optional unit grouping on shared detached bars.
+            if grouped and a[1] ~= b[1] then
+                return unitRanks[a[1]] < unitRanks[b[1]]
+            end
+            return ranks[GetIconOrderKey(a)] < ranks[GetIconOrderKey(b)]
+        end)
+    end
+
+    -- Only retain currently eligible spells; a removed icon may be appended
+    -- again if it becomes eligible later. Copy the list before it is rebuilt.
+    gs.icon_order = {
+        groupId = db.cooldownsGroupId,
+        detached = db.cooldownsDetached,
+        grouped = grouped,
+        spells = {unpack(spells)}
+    }
+end
+
+function Cooldowns:ResetIconOrder(unit, group)
+    local db = self:GetGroupDB(unit, group)
+    if db.cooldownsDetached then
+        local header_gs = self:GetGroupState(GetHeaderUnit(unit), group)
+        local order = header_gs.icon_order
+        if order and order.detached then
+            for i = #order.spells, 1, -1 do
+                if order.spells[i][1] == unit then
+                    tremove(order.spells, i)
+                end
+            end
+        end
+    else
+        self:GetGroupState(unit, group).icon_order = nil
+    end
+end
+
 local function UpdateGroupIconFrames(unit, group, sorted_spells)
 
     local gs = Cooldowns:GetGroupState(unit, group)
     local db = Cooldowns:GetGroupDB(unit, group)
+    PreserveArenaIconOrder(unit, gs, db, sorted_spells)
 
     local cat_priority = db.cooldownsCatPriority
     local border_colors = db.cooldownsCatColors
@@ -1408,6 +1482,8 @@ function Cooldowns:Reset(unit)
             CT:UnregisterUnit(unit)
             ct_registered[unit] = false
         end
+
+        self:ResetIconOrder(unit, group)
 
         if db.cooldownsDetached then
             local header_gs = self:GetGroupState(GetHeaderUnit(unit), group)

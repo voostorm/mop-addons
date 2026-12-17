@@ -76,6 +76,8 @@ function Cooldowns:Reset(unit)
             ct_registered[unit] = false
         end
 
+        self:ResetIconOrder(unit, group)
+
         if db.cooldownsDetached then
             local headerUnit = GladiusEx:IsPartyUnit(unit) and "player" or "arena1"
             local header_gs = self:GetGroupState(headerUnit, group)
