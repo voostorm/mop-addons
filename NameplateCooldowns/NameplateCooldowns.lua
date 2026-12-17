@@ -62,6 +62,9 @@ local AllSpellIDsAndIconsByName = { };
 local ElapsedTimer = 0;
 local Nameplates = {};
 local NameplatesVisible = {};
+-- Track visible cooldown/charge completion deadlines without more full scans.
+local NameplateDeadlines = {};
+local NextDeadline;
 local NameplateUnits = {};
 local FriendlyNameplates = {};
 local PetOwnerGUIDs = {};
@@ -83,7 +86,7 @@ local wipe, IsInGroup, unpack, tinsert, GetSpellInfo, UnitReaction, UnitAura = w
 local OnStartup, InitializeDB, GetDefaultDBEntryForSpell;
 local AllocateIcon, ReallocateAllIcons, UpdateOnlyOneNameplate, HideCDIcon, ShowCDIcon;
 local RegisterCooldownForSource, GetCooldownForSource, RefreshChargeState, UpdateNameplatesForSource;
-local OnUpdate;
+local OnUpdate, UpdateExpiredNameplates;
 local ShowGUI, InitializeGUI, GUICategory_General, GUICategory_Other, OnGUICategoryClick, ShowGUICategory, CreateGUICategory;
 
 -------------------------------------------------------------------------------------------------
@@ -237,6 +240,8 @@ do
 			if (ElapsedTimer >= 1) then
 				OnUpdate();
 				ElapsedTimer = 0;
+			elseif (NextDeadline and GetTime() >= NextDeadline) then
+				UpdateExpiredNameplates();
 			end
 		end);
 		-- // starting listening for events
@@ -798,6 +803,7 @@ do
 
 	function UpdateOnlyOneNameplate(frame, unitGUID)
 		local counter = 1;
+		local nextDeadline;
 		local unitID = NameplateUnits[frame];
 		if (unitID and UnitGUID(unitID) == unitGUID) then
 			FriendlyNameplates[frame] = (UnitReaction("player", unitID) or 0) > 4;
@@ -815,6 +821,10 @@ do
 						isActiveCD = not isActiveCD;
 					end
 					local dbInfo = db.SpellCDs[spellID];
+					-- Even a hidden icon may become visible or change order on expiry.
+					if (dbInfo and dbInfo.enabled and spellInfo.expires > currentTime and (not nextDeadline or spellInfo.expires < nextDeadline)) then
+						nextDeadline = spellInfo.expires;
+					end
 					if (dbInfo and dbInfo.enabled and (db.ShowInactiveCD or isActiveCD)) then
 						if (counter > frame.NCIconsCount) then
 							AllocateIcon(frame);
@@ -841,6 +851,10 @@ do
 			if (icon.shown) then
 				HideCDIcon(icon, frame);
 			end
+		end
+		NameplateDeadlines[frame] = nextDeadline;
+		if (nextDeadline and (not NextDeadline or nextDeadline < NextDeadline)) then
+			NextDeadline = nextDeadline;
 		end
 	end
 
@@ -870,8 +884,24 @@ end
 -------------------------------------------------------------------------------------------------
 do
 	function OnUpdate()
+		NextDeadline = nil;
 		for frame, unitGUID in pairs(NameplatesVisible) do
 			UpdateOnlyOneNameplate(frame, unitGUID);
+		end
+	end
+
+	function UpdateExpiredNameplates()
+		local now = GetTime();
+		NextDeadline = nil;
+		for frame, deadline in pairs(NameplateDeadlines) do
+			local unitGUID = NameplatesVisible[frame];
+			if (not unitGUID) then
+				NameplateDeadlines[frame] = nil;
+			elseif (deadline <= now) then
+				UpdateOnlyOneNameplate(frame, unitGUID);
+			elseif (not NextDeadline or deadline < NextDeadline) then
+				NextDeadline = deadline;
+			end
 		end
 	end
 end
@@ -3041,6 +3071,8 @@ do
 			OnStartup();
 		end
 		wipe(SpellsPerPlayerGUID);
+		wipe(NameplateDeadlines);
+		NextDeadline = nil;
 		wipe(PetOwnerGUIDs);
 		wipe(DetectedSpecs);
 		wipe(LearnedCooldowns);
@@ -3076,6 +3108,7 @@ do
 	EventFrame.NAME_PLATE_UNIT_REMOVED = function(unitID)
 		local nameplate = C_NamePlate_GetNamePlateForUnit(unitID);
 		NameplatesVisible[nameplate] = nil;
+		NameplateDeadlines[nameplate] = nil;
 		NameplateUnits[nameplate] = nil;
 		FriendlyNameplates[nameplate] = nil;
 		if (nameplate.NCFrame ~= nil) then

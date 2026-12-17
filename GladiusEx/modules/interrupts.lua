@@ -47,17 +47,17 @@ end
 
 function Interrupt:CombatLogEvent(_, ...)
 	local subEvent = select(2, ...)
-	local destGUID = select(8, ...)
+	-- Only a confirmed SPELL_INTERRUPT starts a school-lockout indicator.
+	-- Skip unrelated combat-log events before looking up any unit.
+	if subEvent ~= "SPELL_INTERRUPT" then return end
 	local spellID = select(12, ...)
+	local interrupt = INTERRUPTS[spellID]
+	if not interrupt or not interrupt.duration then return end
+	local duration = interrupt.duration
 
+	local destGUID = select(8, ...)
 	local unit = GladiusEx:GetUnitIdByGUID(destGUID)
 	if not unit then return end
-
-	-- Only a confirmed SPELL_INTERRUPT starts a school-lockout indicator.
-	if subEvent ~= "SPELL_INTERRUPT" then return end
-	if INTERRUPTS[spellID] == nil then return end
-	local duration = INTERRUPTS[spellID].duration
-	if not duration then return end
 	local button = GladiusEx.buttons[unit]
 	if not button then return end
 

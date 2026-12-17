@@ -281,6 +281,7 @@ function Auras:UpdateUnitAuras(event, unit)
 
 		local enlarged = {}
 		local normal = {}
+		local auraNames, auraExpires = {}, {}
 		local i = 1
 		while not testing or i < 40 do
 			local name, icon, count, dispelType, duration, expires, caster, isStealable, shouldConsolidate, spellID
@@ -296,6 +297,9 @@ function Auras:UpdateUnitAuras(event, unit)
 				(not aurasBuffsOnlyMine or player_units[caster]) and
 				(not aurasBuffsOnlyDispellable or CanDispel(unit, buffs, dispelType, spellID)) then
 
+				-- Reuse the scan's sort keys instead of querying the aura API
+				-- twice for every comparison. Keep the renderer's original API.
+				auraNames[i], auraExpires[i] = name, expires
 				if aurasBuffsEnlargeMine and ((testing and i <= 2) or (not testing and player_units[caster])) then
 					tinsert(enlarged, i)
 				else
@@ -313,8 +317,8 @@ function Auras:UpdateUnitAuras(event, unit)
 				ordering[aura] = i
 			end
 			local function aura_compare(a, b)
-				local namea, _, _, _, _, dura = GladiusEx.UnitAura(unit, a, filter)
-				local nameb, _, _, _, _, durb = GladiusEx.UnitAura(unit, b, filter)
+				local namea, dura = auraNames[a], auraExpires[a]
+				local nameb, durb = auraNames[b], auraExpires[b]
 				local ordera = ordering[namea]
 				local orderb = ordering[nameb]
 				if ordera and not orderb then

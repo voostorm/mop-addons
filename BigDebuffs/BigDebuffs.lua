@@ -1729,6 +1729,7 @@ function BigDebuffs:COMBAT_LOG_EVENT_UNFILTERED()
 
     -- SPELL_INTERRUPT doesn't fire for some channeled spells
     if event ~= "SPELL_INTERRUPT" and event ~= "SPELL_CAST_SUCCESS" then return end
+    if not destGUID then return end
 
     if spellId == 0 and spellIdByName then spellId = spellIdByName[spellName] end
 
@@ -1788,10 +1789,10 @@ function BigDebuffs:COMBAT_LOG_EVENT_UNFILTERED()
 
             -- Make sure we clear it after the duration
             C_Timer.After(duration, function()
-                self:UNIT_AURA_ALL_UNITS()
+                self:UNIT_AURA_ALL_UNITS(destGUID)
             end)
 
-            self:UNIT_AURA_ALL_UNITS()
+            self:UNIT_AURA_ALL_UNITS(destGUID)
 
             return
 
@@ -1799,20 +1800,22 @@ function BigDebuffs:COMBAT_LOG_EVENT_UNFILTERED()
     end
 end
 
-function BigDebuffs:UNIT_AURA_ALL_UNITS()
+function BigDebuffs:UNIT_AURA_ALL_UNITS(guid)
     for i = 1, #unitsWithRaid do
         local unit = unitsWithRaid[i]
+        -- Refresh all aliases of the affected GUID, not unrelated units.
+        if not guid or UnitGUID(unit) == guid then
+            if self.AttachedFrames[unit] then
+                self:ShowBigDebuffs(self.AttachedFrames[unit])
+            end
 
-        if self.AttachedFrames[unit] then
-            self:ShowBigDebuffs(self.AttachedFrames[unit])
-        end
+            if not unit:match("^raid") and not unit:find("nameplate") then
+                self:UNIT_AURA(unit)
+            end
 
-        if not unit:match("^raid") and not unit:find("nameplate") then
-            self:UNIT_AURA(unit)
-        end
-
-        if unit:find("nameplate") then
-            self:UNIT_AURA_NAMEPLATE(unit)
+            if unit:find("nameplate") then
+                self:UNIT_AURA_NAMEPLATE(unit)
+            end
         end
     end
 end

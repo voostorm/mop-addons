@@ -124,23 +124,17 @@ local function handlePlayerSpellMiss(destGUID, destName)
 end
 
 function SpellNotifications.OnLoad(self)
-	self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
-	self:RegisterEvent("UNIT_HEALTH")
-	self:RegisterEvent("PLAYER_TARGET_CHANGED")
-	self:RegisterEvent("PLAYER_REGEN_DISABLED") -- enter combat
-	self:RegisterEvent("PLAYER_REGEN_ENABLED") -- leave combat
-	self:RegisterEvent("PLAYER_ENTERING_WORLD")
-	self:RegisterEvent("ACTIONBAR_UPDATE_STATE")
+    -- The handler consumes only combat-log events. Initialize constant flags
+    -- once, and avoid waking it for health, target and action-bar updates.
+    local affiliation = addon.Affiliations()
+    ME, FRIENDLY, PET = affiliation.MINE, affiliation.FRIENDLY, affiliation.PET
+    self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 end
 
 function SpellNotifications.OnEvent(event)
-    local timeStamp, event, hideCaster, sourceGUID, sourceName, sourceFlags, sourceRaidFlags, 
+    if event ~= "COMBAT_LOG_EVENT_UNFILTERED" then return end
+    local timeStamp, event, hideCaster, sourceGUID, sourceName, sourceFlags, sourceRaidFlags,
           destGUID, destName, destFlags, destRaidFlags = CombatLogGetCurrentEventInfo()
-    
-    local size = addon.Sizes()
-    local color = addon.Colors()
-    local affiliation = addon.Affiliations()
-    ME, FRIENDLY, PET = affiliation.MINE, affiliation.FRIENDLY, affiliation.PET
 
     -- Handle different event types
     if event == "SPELL_INTERRUPT" then

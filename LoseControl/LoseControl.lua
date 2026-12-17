@@ -12308,52 +12308,9 @@ function LoseControl:COMBAT_LOG_EVENT_UNFILTERED()
 						if (spellId == 347008) then	-- Axe Toss (Warlock) [4 seconds duration PvE / 3 seconds duration PvP]
 							duration = 3
 						end
-						local unitIdFromGUID
-						for _, v in pairs(LCframes) do
-							if (UnitGUID(v.unitId) == destGUID) then
-								unitIdFromGUID = v.unitId
-								break
-							end
-						end
+						-- The aura modifier checks in the old loops were entirely commented out.
+						-- No aura scan is needed before the active item/talent modifiers below.
 						local duration2 = duration
-						if (unitIdFromGUID ~= nil) then
-							local duration3 = duration
-							local shamTranquilAirBuff = false
-							local _, destClass = GetPlayerInfoByGUID(destGUID)
-							for i = 1, 120 do
-								local _, _, _, _, _, _, _, _, _, auxSpellId = UnitAura(unitIdFromGUID, i)
-								if not auxSpellId then break end
-								--[[if (destClass == "DRUID") then
-									if auxSpellId == 234084 then	-- Moon and Stars (Druid) [Interrupted Mechanic Duration -70% (stacks)]
-										duration = duration * 0.3
-									end
-								end
-								if auxSpellId == 317920 then		-- Concentration Aura (Paladin) [Interrupted Mechanic Duration -30% (stacks)]
-									duration = duration * 0.7
-								elseif auxSpellId == 383020 then	-- Tranquil Air (Shaman) [Interrupted Mechanic Duration -50% (doesn't stack)]
-									shamTranquilAirBuff = true
-								end]]
-							end
-							if (shamTranquilAirBuff) then
-								duration3 = duration3 * 0.5
-								if (duration3 < duration) then
-									duration = duration3
-								end
-							end
-							for i = 1, 120 do
-								local _, _, _, _, _, _, _, _, _, auxSpellId = UnitAura(unitIdFromGUID, i, "HARMFUL")
-								if not auxSpellId then break end
-								--[[if auxSpellId == 372048 then		-- Oppressing Roar (Evoker) [Interrupted Mechanic Duration +20%/+50% (PvP/PvE) (stacks)]
-									if (self:ArePvpTalentsActive()) then
-										duration = duration * 1.3
-										duration2 = duration2 * 1.3
-									else
-										duration = duration * 1.5
-										duration2 = duration2 * 1.5
-									end
-								end]]
-							end
-						end
 						if (destGUID == playerGUID) then
 							local itemIdHead = GetInventoryItemID("player", 1)
 							local itemIdNeck = GetInventoryItemID("player", 2)
