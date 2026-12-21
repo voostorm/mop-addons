@@ -822,6 +822,15 @@ local function FilterBuffs(
   end
 end
 
+-- Any caster can supply these debuffs, but only Warlock players need to see them on enemies.
+local isWarlock = select(2, UnitClass("player")) == "WARLOCK"
+local warlockEnemyDebuffs = {
+  [109466] = true, -- Curse of Enfeeblement
+  [116198] = true, -- Aura of Enfeeblement
+  [1490] = true,   -- Curse of the Elements
+  [116202] = true, -- Aura of the Elements
+}
+
 local function ScanUnitBuffs(nameplateID, frame, auraUnit)
   if PlatesBuffs[frame] then
     wipe(PlatesBuffs[frame])
@@ -843,7 +852,9 @@ local function ScanUnitBuffs(nameplateID, frame, auraUnit)
       aura.expirationTime,
       aura.sourceUnit,
       aura.spellId
-    FilterBuffs(isAlly, frame, "HARMFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
+    if not warlockEnemyDebuffs[spellID] or (isWarlock and not isAlly) then
+      FilterBuffs(isAlly, frame, "HARMFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
+    end
     id = id + 1
   end
 
