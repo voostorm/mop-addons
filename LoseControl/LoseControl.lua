@@ -694,7 +694,8 @@ local spellIds = {
 	[51271] = "Offensive",		-- Pillar of Frost
 
 	-- Rogue
-	[121471] = "Offensive",		-- Shadow Blades
+	[51713] = "Offensive",		-- Shadow Dance
+	[51690] = "Offensive",		-- Killing Spree
 
 	-- Hunter
 	[3045] = "Offensive",		-- Rapid Fire
