@@ -468,9 +468,9 @@ local major_offensive_buffs = {
 	105809, -- Holy Avenger
 	12472, -- Icy Veins
 	131078, -- Icy Veins (Mage) (Glyph of Icy Veins)
-	51690, -- Killing Spree (1.9, way too deadly)
+	51690, -- Killing Spree
 	51271, -- Pillar of Frost 
-	10060, -- Power Infusion
+	10060, -- Power Infusion 
 	3045, -- Rapid Fire 
 	1719, -- Recklessness
 	51713, -- Shadow Dance

@@ -1011,11 +1011,53 @@ function Cooldowns:ResetIconOrder(unit, group)
     end
 end
 
+-- Apply this after the arena order is saved so other cooldowns keep their order.
+local function PinKillingSpreeLeft(db, spells, frameCount)
+    if not GladiusEx.IS_MOPC or not db.cooldownsSpells[51690] or #spells < 2 then
+        return
+    end
+
+    local grouped = db.cooldownsDetached and db.cooldownsGroupByUnit
+    local growLeft = db.cooldownsGrow == "DOWNLEFT" or db.cooldownsGrow == "UPLEFT"
+    local limit = min(#spells, db.cooldownsMax, frameCount)
+    local first, pinned = 1, 0
+    for i, spell in ipairs(spells) do
+        -- Include late detections and spells beyond the visible icon limit.
+        local id = type(spell) == "table" and spell[2] or spell
+        if id == 51690 then
+            if i ~= first + pinned then
+                tinsert(spells, first + pinned, tremove(spells, i))
+            end
+            pinned = pinned + 1
+        end
+
+        -- Keep each unit's block intact on shared bars, including multiple rogues.
+        if i == #spells or (grouped and spell[1] ~= spells[i + 1][1]) then
+            if growLeft and pinned > 0 then
+                -- Full rows of pinned icons already reach the left edge.
+                local width = db.cooldownsPerColumn
+                local lastPin = first + pinned - 1
+                local rowEnd = ceil(lastPin / width) * width
+                local edge = min(i, limit, rowEnd)
+                if lastPin < edge then
+                    local start = max(first, rowEnd - width + 1)
+                    for j = start, lastPin do
+                        tinsert(spells, edge, tremove(spells, start))
+                    end
+                end
+            end
+            first, pinned = i + 1, 0
+            if first > limit then break end
+        end
+    end
+end
+
 local function UpdateGroupIconFrames(unit, group, sorted_spells)
 
     local gs = Cooldowns:GetGroupState(unit, group)
     local db = Cooldowns:GetGroupDB(unit, group)
     PreserveArenaIconOrder(unit, gs, db, sorted_spells)
+    PinKillingSpreeLeft(db, sorted_spells, #gs.frame)
 
     local cat_priority = db.cooldownsCatPriority
     local border_colors = db.cooldownsCatColors
