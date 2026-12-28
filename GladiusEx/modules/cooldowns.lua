@@ -632,6 +632,70 @@ function Cooldowns:SpellSortingChanged()
     end
 end
 
+-- Only the custom RemoveCC group uses these tiers. Do not change the
+-- cooldown categories or display priorities used by any other group.
+local REMOVE_CC_PRIORITY = {
+    -- Class abilities that break existing CC (including specific roots/snares).
+    [137562] = 4, -- Nimble Brew
+    [108482] = 4, -- Unbound Will
+    [8143] = 4, -- Tremor Totem
+    [18499] = 4, -- Berserker Rage
+    [108201] = 4, -- Desecrated Ground
+    [49039] = 4, -- Lichborne
+    [48792] = 4, -- Icebound Fortitude
+    [1953] = 4, -- Blink
+    [45438] = 4, -- Ice Block
+    [642] = 4, -- Divine Shield
+    [53271] = 4, -- Master's Call
+    [116841] = 4, -- Tiger's Lust (root/snare)
+    [1044] = 4, -- Hand of Freedom (root/snare)
+    [58875] = 4, -- Spirit Walk
+    [47585] = 4, -- Dispersion (root/snare)
+    [1856] = 4, -- Vanish (root/snare)
+    [107574] = 4, -- Avatar (root/snare)
+    [108273] = 4, -- Windwalk Totem (root/snare)
+    [114239] = 4, -- Phantasm (root/snare)
+    [110575] = 4, -- Symbiosis: Icebound Fortitude
+    [110696] = 4, -- Symbiosis: Ice Block
+    [110700] = 4, -- Symbiosis: Divine Shield
+
+    -- Racials after class CC breaks, before caster-dependent dispels.
+    [7744] = 3, -- Will of the Forsaken
+    [20589] = 3, -- Escape Artist
+
+    -- Other CC-removal abilities generally require an available caster.
+    [1022] = 2, -- Hand of Protection
+    [6940] = 2, -- Hand of Sacrifice
+    [122783] = 2, -- Diffuse Magic
+    [31224] = 2, -- Cloak of Shadows
+}
+
+local function IsRemoveCCGroup(db)
+    return GladiusEx.IS_MOPC and type(db.name) == "string" and
+        db.name:lower():gsub("[%s_%-]", "") == "removecc"
+end
+
+local function GetRemoveCCPriority(spell)
+    local spellid = type(spell) == "table" and spell[2] or spell
+    local priority = REMOVE_CC_PRIORITY[spellid]
+    if priority then
+        return priority
+    end
+
+    local spelldata = CT:GetCooldownData(spellid)
+    if not spelldata then
+        return 0
+    end
+    if spelldata.pvp_trinket then
+        return 3
+    elseif spelldata.mass_dispel then
+        return 2
+    elseif spelldata.dispel or spelldata.purge then
+        return 1
+    end
+    return 0
+end
+
 local function GetSpellSortScore(unit, group, spellid)
     local db = Cooldowns:GetGroupDB(unit, group)
 
@@ -828,9 +892,16 @@ local function GetCooldownList(unit, group)
         end
     end
 
+    local removeCC = IsRemoveCCGroup(db)
     tsort(
         sorted_spells,
         function(a, b)
+            if removeCC then
+                local pa, pb = GetRemoveCCPriority(a), GetRemoveCCPriority(b)
+                if pa ~= pb then
+                    return pa > pb
+                end
+            end
             return GetSpellSortScore(unit, group, a) > GetSpellSortScore(unit, group, b)
         end
     )
@@ -879,6 +950,7 @@ local function PreserveArenaIconOrder(unit, gs, db, spells)
 
     local previous = gs.icon_order
     local grouped = db.cooldownsDetached and db.cooldownsGroupByUnit
+    local removeCC = IsRemoveCCGroup(db)
     if previous and previous.groupId == db.cooldownsGroupId and
         previous.detached == db.cooldownsDetached and previous.grouped == grouped then
         local ranks = {}
@@ -899,6 +971,14 @@ local function PreserveArenaIconOrder(unit, gs, db, spells)
             -- Preserve the optional unit grouping on shared detached bars.
             if grouped and a[1] ~= b[1] then
                 return unitRanks[a[1]] < unitRanks[b[1]]
+            end
+            -- RemoveCC keeps self-breaks ahead of dispels even when a
+            -- previously unknown talent is detected during the match.
+            if removeCC then
+                local pa, pb = GetRemoveCCPriority(a), GetRemoveCCPriority(b)
+                if pa ~= pb then
+                    return pa > pb
+                end
             end
             return ranks[GetIconOrderKey(a)] < ranks[GetIconOrderKey(b)]
         end)
@@ -1035,9 +1115,16 @@ function Cooldowns:UpdateGroupIcons(unit, group)
 
         -- sort the list
         if not db.cooldownsGroupByUnit then
+            local removeCC = IsRemoveCCGroup(db)
             tsort(
                 detached_spells,
                 function(a, b)
+                    if removeCC then
+                        local pa, pb = GetRemoveCCPriority(a), GetRemoveCCPriority(b)
+                        if pa ~= pb then
+                            return pa > pb
+                        end
+                    end
                     return GetSpellSortScore(unit, group, a[2]) > GetSpellSortScore(unit, group, b[2])
                 end
             )
