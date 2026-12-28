@@ -831,50 +831,48 @@ local warlockEnemyDebuffs = {
   [116202] = true, -- Aura of the Elements
 }
 
-local function ScanUnitBuffs(nameplateID, frame, auraUnit)
+local function ScanUnitBuffs(nameplateID, frame)
   if PlatesBuffs[frame] then
     wipe(PlatesBuffs[frame])
   end
   -- Same-faction duel opponents are friendly but attackable.
   local isAlly = UnitIsFriend(nameplateID, "player") and not UnitCanAttack("player", nameplateID)
   local id = 1
-  while true do
-    local aura = UnitDebuff(auraUnit, id)
-    if not aura then
-      break
+  while UnitDebuff(nameplateID, id) do
+    local aura = UnitDebuff(nameplateID, id)
+    if aura then
+      local name, icon, stack, debufftype, duration, expiration, caster, spellID =
+        aura.name,
+        aura.icon,
+        aura.applications,
+        aura.dispelName,
+        aura.duration,
+        aura.expirationTime,
+        aura.sourceUnit,
+        aura.spellId
+      if not warlockEnemyDebuffs[spellID] or (isWarlock and not isAlly) then
+        FilterBuffs(isAlly, frame, "HARMFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
+      end
+      id = id + 1
     end
-    local name, icon, stack, debufftype, duration, expiration, caster, spellID =
-      aura.name,
-      aura.icon,
-      aura.applications,
-      aura.dispelName,
-      aura.duration,
-      aura.expirationTime,
-      aura.sourceUnit,
-      aura.spellId
-    if not warlockEnemyDebuffs[spellID] or (isWarlock and not isAlly) then
-      FilterBuffs(isAlly, frame, "HARMFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
-    end
-    id = id + 1
   end
 
   id = 1
-  while true do
-    local aura = UnitBuff(auraUnit, id)
-    if not aura then
-      break
+  while UnitBuff(nameplateID, id) do
+    local aura = UnitBuff(nameplateID, id)
+    if aura then
+      local name, icon, stack, debufftype, duration, expiration, caster, spellID =
+        aura.name,
+        aura.icon,
+        aura.applications,
+        aura.dispelName,
+        aura.duration,
+        aura.expirationTime,
+        aura.sourceUnit,
+        aura.spellId
+      FilterBuffs(isAlly, frame, "HELPFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
+      id = id + 1
     end
-    local name, icon, stack, debufftype, duration, expiration, caster, spellID =
-      aura.name,
-      aura.icon,
-      aura.applications,
-      aura.dispelName,
-      aura.duration,
-      aura.expirationTime,
-      aura.sourceUnit,
-      aura.spellId
-    FilterBuffs(isAlly, frame, "HELPFUL", name, icon, stack, debufftype, duration, expiration, caster, spellID, id)
-    id = id + 1
   end
 end
 
@@ -948,7 +946,7 @@ local function iconOnUpdate(self, elapsed)
       end
       IsSafeToCallIsMouseOver, IsMouseOver = pcall(safeIsMouseOver)
       if IsSafeToCallIsMouseOver and IsMouseOver and db.showTooltip and tooltip:IsShown() then
-        tooltip:SetUnitAura(self.auraUnit or self:GetParent():GetParent().namePlateUnitToken, self.id, self.type)
+        tooltip:SetUnitAura(self:GetParent():GetParent().namePlateUnitToken, self.id, self.type)
       end
     end
   end
@@ -1103,10 +1101,9 @@ local function UpdateBuffIconOptions(self, token)
 
   if db.showTooltip then
     self:SetScript("OnEnter", function(_self)
-      local auraUnit = _self.auraUnit or token
-      if auraUnit then
+      if token then
         tooltip:SetOwner(_self, "ANCHOR_LEFT")
-        tooltip:SetUnitAura(auraUnit, _self.id, _self.type)
+        tooltip:SetUnitAura(token, _self.id, _self.type)
       end
     end)
     self:SetScript("OnLeave", function()
@@ -1197,17 +1194,8 @@ local function UpdateUnitAuras(nameplateID, updateOptions)
     return
   end
 
-  -- Read the same aura list as the target/focus frame when it represents this plate.
-  -- Otherwise keep the nameplate token as the aura source.
-  local auraUnit = nameplateID
-  if UnitIsUnit(nameplateID, "target") then
-    auraUnit = "target"
-  elseif UnitIsUnit(nameplateID, "focus") then
-    auraUnit = "focus"
-  end
-  frame.fPBAuraUnit = auraUnit
-  ScanUnitBuffs(nameplateID, frame, auraUnit)
-  if not PlatesBuffs[frame] or #PlatesBuffs[frame] == 0 then
+  ScanUnitBuffs(nameplateID, frame)
+  if not PlatesBuffs[frame] then
     if frame.fPBiconsFrame then
       frame.fPBiconsFrame:Hide()
     end
@@ -1255,7 +1243,6 @@ local function UpdateUnitAuras(nameplateID, updateOptions)
     buffIcon.duration = buff.duration
     buffIcon.expiration = buff.expiration
     buffIcon.id = buff.id
-    buffIcon.auraUnit = auraUnit
     buffIcon.durationSize = buff.durationSize
     buffIcon.stackSize = buff.stackSize
     buffIcon.width = db.baseWidth * buff.scale
@@ -1292,18 +1279,6 @@ function fPB.UpdateAllNameplates(updateOptions)
 end
 local UpdateAllNameplates = fPB.UpdateAllNameplates
 
--- UNIT_AURA can arrive for a unit-frame token before its nameplate token.
--- Refresh only the matching visible plate, not every plate in the arena.
--- On target/focus changes, also refresh plates that used the previous token.
-local function RefreshAuraAlias(unit, refreshPrevious)
-  for _, plate in ipairs(C_NamePlate_GetNamePlates()) do
-    local plateUnit = plate.namePlateUnitToken or (plate.unitFrame and plate.unitFrame.unit)
-    if plateUnit and (UnitIsUnit(plateUnit, unit) or (refreshPrevious and plate.fPBAuraUnit == unit)) then
-      UpdateUnitAuras(plateUnit)
-    end
-  end
-end
-
 local function Nameplate_Added(...)
   local nameplateID = ...
   local frame = C_NamePlate_GetNamePlateForUnit(nameplateID)
@@ -1322,7 +1297,6 @@ local function Nameplate_Removed(...)
   local nameplateID = ...
   local frame = C_NamePlate_GetNamePlateForUnit(nameplateID)
   if not frame then return end
-  frame.fPBAuraUnit = nil
 
   if frame.fPBiconsFrame then
     frame.fPBiconsFrame:Hide()
@@ -1619,8 +1593,6 @@ fPB.Events:SetScript("OnEvent", function(self, event, ...)
 
     fPB.Events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
     fPB.Events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-    fPB.Events:RegisterEvent("PLAYER_TARGET_CHANGED")
-    fPB.Events:RegisterEvent("PLAYER_FOCUS_CHANGED")
 
     if db and db.showOnlyInCombat then
       fPB.RegisterCombat()
@@ -1637,17 +1609,10 @@ fPB.Events:SetScript("OnEvent", function(self, event, ...)
     Nameplate_Added(...)
   elseif event == "NAME_PLATE_UNIT_REMOVED" then
     Nameplate_Removed(...)
-  elseif event == "PLAYER_TARGET_CHANGED" then
-    RefreshAuraAlias("target", true)
-  elseif event == "PLAYER_FOCUS_CHANGED" then
-    RefreshAuraAlias("focus", true)
   elseif event == "UNIT_AURA" then
     local unit = ...
     if unit and strmatch(unit, "^nameplate%d+$") then
-      -- Do not pass the UNIT_AURA updateInfo table as updateOptions.
       UpdateUnitAuras(unit)
-    elseif unit and (unit == "target" or unit == "focus" or strmatch(unit, "^arena%d+$") or strmatch(unit, "^party%d+$")) then
-      RefreshAuraAlias(unit)
     end
   end
 end)
