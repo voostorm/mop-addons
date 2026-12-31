@@ -956,7 +956,18 @@ end
 
 local hookedPlayerCastbar = false
 local bugNotify
+local castbarResizePending = false
 function BBF.ChangeCastbarSizes()
+    -- A loading-screen timer can fire after combat starts. Defer the entire layout once.
+    if InCombatLockdown() then
+        if not castbarResizePending then
+            castbarResizePending = true
+            BBF.RunAfterCombat(BBF.ChangeCastbarSizes)
+        end
+        return
+    end
+    castbarResizePending = false
+
     BBF.UpdateUserAuraSettings()
     --Player
     if not BetterBlizzFramesDB.playerCastBarScale then
@@ -1097,7 +1108,7 @@ CastingBarFrame:HookScript("OnShow", function()
 end)
 
 hooksecurefunc(CastingBarFrame, "SetScale", function()
-    if not BetterBlizzFramesDB.wasOnLoadingScreen then
+    if not BetterBlizzFramesDB.wasOnLoadingScreen and not castbarResizePending then
         BetterBlizzFramesDB.playerCastBarScale = CastingBarFrame:GetScale()
     end
 end)
