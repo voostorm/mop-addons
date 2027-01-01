@@ -305,6 +305,7 @@ local war_personal_nostack_debuffs = {
 
 	118253, -- Serpent Sting 1.3
 	53301, -- Explosive Shot 1.3
+	3674, -- Black Arrow 1.4
 }
 
 -- default size is 1.3
